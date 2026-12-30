@@ -1,0 +1,6 @@
+{
+  "name": "oudejaarsquiz",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/logic.test.mjs", "start": "node test/server.mjs 8026" }
+}

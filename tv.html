@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oudejaarsquiz op tv</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icoon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="css/basis.css"><link rel="stylesheet" href="css/tv.css">
+<link rel="modulepreload" href="js/tv.js"><link rel="modulepreload" href="js/net.js"><link rel="modulepreload" href="js/mqtt.js"><link rel="modulepreload" href="js/store.js"><link rel="modulepreload" href="js/fireworks.js"><link rel="modulepreload" href="js/engine.js"><link rel="modulepreload" href="js/parse.js"><link rel="modulepreload" href="js/grade.js"><link rel="modulepreload" href="js/art.js"><link rel="modulepreload" href="js/qr.js">
+</head>
+<body>
+<div class="hemel" id="hemel"></div><canvas class="vuur" id="vuur"></canvas>
+<div id="huizen"></div>
+<header id="strook"><b id="s-titel"></b><span id="s-voort"></span><span id="s-klok"></span></header>
+<section id="stage"></section>
+<section id="rij" aria-label="Teams"></section>
+<canvas class="vuur" id="voor"></canvas>
+<div id="hint">Klik voor volledig scherm</div><div id="weg" hidden>Wachten op het quizmasterscherm…</div>
+<script type="module" src="js/tv.js" onerror="setTimeout(function(){location.reload()},1500)"></script>
+</body>
+</html>

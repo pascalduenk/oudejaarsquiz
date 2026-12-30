@@ -1,0 +1,13 @@
+prive/
+*.quizpakket
+*.antwoorden.json
+*.mp3
+*.m4a
+*.wav
+*.jpg
+*.jpeg
+*.png
+*.md
+!README.md
+.claude/
+node_modules/

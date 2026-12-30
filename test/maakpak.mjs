@@ -1,0 +1,5 @@
+// Maakt een quizpakket van een notitie plus een lijst extra goede antwoorden: node test/maakpak.mjs notitie.md extra.json uit.quizpakket
+import { readFileSync, writeFileSync } from 'node:fs'; import { parseNote, allQuestions } from '../js/parse.js'; import { gradeQuestion } from '../js/grade.js';
+const [md, extra, uit] = process.argv.slice(2), quiz = parseNote(readFileSync(md, 'utf8')), X = JSON.parse(readFileSync(extra, 'utf8')), goed = {};
+for (const q of allQuestions(quiz)) { Object.assign(q, X[q.id] || {}); goed[q.id] = q.type === 'muziek' ? { titel: q.title, artiest: q.artist } : q.type === 'keuze' ? q.correct : q.type === 'volgorde' ? q.order : q.type === 'schatting' ? q.value : q.answer; const g = gradeQuestion(q, { a: { value: goed[q.id] } }, {}, ['a']); if (g.a.points !== (q.type === 'muziek' ? 2 : 1)) throw new Error('eigen antwoord telt niet bij ' + q.id); }
+writeFileSync(uit, JSON.stringify({ v: 1, quiz, media: [] }, null, 1)); writeFileSync(uit + '.antwoorden.json', JSON.stringify(goed)); console.log('ok', allQuestions(quiz).length);

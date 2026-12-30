@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Oudejaarsquiz</title>
+<meta name="description" content="Doe mee met de oudejaarsquiz.">
+<meta name="theme-color" content="#0B1638">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icoon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&family=Dela+Gothic+One&display=swap">
+<link rel="stylesheet" href="css/basis.css"><link rel="stylesheet" href="css/team.css">
+<link rel="modulepreload" href="js/team.js"><link rel="modulepreload" href="js/net.js"><link rel="modulepreload" href="js/mqtt.js"><link rel="modulepreload" href="js/store.js"><link rel="modulepreload" href="js/fireworks.js"><link rel="modulepreload" href="js/engine.js"><link rel="modulepreload" href="js/parse.js"><link rel="modulepreload" href="js/grade.js"><link rel="modulepreload" href="js/art.js">
+</head>
+<body>
+<div class="hemel" id="hemel"></div><canvas class="vuur" id="vuur" style="z-index:3"></canvas>
+<main id="app"></main><div class="weg" id="weg" role="status" hidden>Verbinding zoeken…</div>
+<script type="module" src="js/team.js" onerror="setTimeout(function(){location.reload()},1500)"></script>
+</body>
+</html>

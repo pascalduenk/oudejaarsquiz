@@ -1,0 +1,53 @@
+# Oudejaarsquiz
+
+Een quiz voor oudejaarsavond met één telefoon per team, een show op de tv en een eigen scherm voor de quizmaster. Het thema is vuurwerk: elk team is een vuurpijl, elke categorie een vuurwerksoort en de timer een brandende lont.
+
+| Scherm | Pagina | Voor wie |
+| --- | --- | --- |
+| Teamtelefoon | `index.html` | Elk team, via de QR-code |
+| Quizmaster | `quizmaster.html` | Jij, op de laptop en eventueel ook op je telefoon |
+| Tv | `tv.html` | Openen vanuit het quizmasterscherm |
+
+**De vragen, antwoorden, mp3's en foto's staan niet in deze repository.** Ze blijven in de browser van de quizmaster.
+
+## Eén keer klaarzetten
+
+1. Open `quizmaster.html` in Chrome of Edge op de laptop en kies *Deze laptop leidt de quiz*. Kies een wachtwoord.
+2. Sleep het quizpakket (of de notitie, `.md`) op het scherm.
+3. Sleep alle mp3's tegelijk op het scherm. Ze worden op bestandsnaam bij het juiste nummer gezet.
+4. Speel elk nummer af in de editor en klik op *Fragment begint hier* op het goede moment.
+5. Sleep eventueel foto's op een vraag. Er is een vak voor een foto bij de vraag en een vak voor een foto bij het antwoord.
+6. Klik op *Quizpakket bewaren*. Dat is je reservekopie, met mp3's en foto's erin.
+
+Gebruik op de avond zelf dezelfde browser op dezelfde laptop. Een privévenster vergeet alles zodra je het sluit.
+
+## Op de avond
+
+1. Sluit de laptop aan op de tv en kies in Windows (`Windows` + `P`) voor *Uitbreiden*.
+2. Open het quizmasterscherm en klik op *Tv-scherm openen*. Sleep dat venster naar de tv en klik erop voor volledig scherm.
+3. Klik op *Test het geluid*. Het geluid komt uit de laptop of de tv, afhankelijk van de gekozen uitvoer in Windows.
+4. Laat elk team de QR-code scannen.
+5. De grote rode knop doet steeds de volgende stap. Spatie, pijl naar rechts of een presentatieklikker werkt ook. Met `M` start en stop je de muziek.
+
+Wil je rondlopen? Open `quizmaster.html` op je telefoon, kies *Afstandsbediening* en log in met de quizcode en je wachtwoord. De laptop moet aan blijven.
+
+## Goed om te weten
+
+- Open antwoorden worden automatisch nagekeken. Bij twijfel zie je een gele rand; klik op *goed* of *fout* om te wisselen, ook na de onthulling.
+- Wat een team heeft ingevuld maar niet ingestuurd, gaat vanzelf mee als de tijd om is.
+- Telefoon leeg? Scan de code op een andere telefoon en kies *Ga verder als bestaand team*.
+- Laptop herladen? De stand, de teams en de timer blijven bewaard.
+- De stand is geheim tijdens de laatste ronde. Dat kun je uitzetten bij *Instellingen*. Daar staan ook de tijden, de joker en opnieuw beginnen.
+- Bij een gelijke stand kun je vanuit de finale de reservevraag spelen.
+
+## Techniek
+
+Gewone HTML, CSS en JavaScript, zonder bouwstap of bibliotheken. Telefoons en laptop wisselen berichten uit via twee openbare MQTT-servers tegelijk (HiveMQ en EMQX), versleuteld met AES-GCM. De sleutel wordt afgeleid van de quizcode. Het quizmasterkanaal gebruikt daarnaast het wachtwoord.
+
+```
+npm start                       lokaal draaien op http://localhost:8026
+npm test                        spellogica testen
+node test/repetitie.mjs …       hele rondes naspelen in een tijdelijke Chrome
+node test/storing.mjs …         herladen, verbroken verbinding, telefoon wisselen
+node test/lek.mjs PAKKET        controleren dat er geen antwoorden in de repository staan
+```

@@ -1,0 +1,22 @@
+:root {
+  --nacht: #0B1638; --nacht2: #16295F; --gloed: #3A2C6B; --papier: #FFF1D0; --papier2: #F4DDA9; --inkt: #1B1330; --inkt2: #5A4A5E;
+  --rood: #E5321F; --saffraan: #FFB71B; --groen: #128A5A; --lijn: #1B1330;
+  --kop: "Dela Gothic One", "Arial Black", Impact, sans-serif; --tekst: "Barlow", "Segoe UI", system-ui, sans-serif; --smal: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+[data-theme] { --band: var(--rood); --bandtekst: #FFF1D0; }
+[data-theme="muziek"] { --band: #D81E6E; } [data-theme="film"] { --band: #FFB71B; --bandtekst: #1B1330; } [data-theme="vrienden"] { --band: #0B7F75; }
+[data-theme="top2000"] { --band: #2C4BD8; } [data-theme="record"] { --band: #6A35C9; }
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--tekst); color: var(--papier); background: var(--nacht); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--saffraan); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.hemel { position: fixed; inset: 0; background: radial-gradient(120% 70% at 50% 108%, #6B3B6E 0%, var(--gloed) 24%, transparent 62%), linear-gradient(#070E26, var(--nacht) 45%, var(--nacht2)); }
+.hemel::before { content: ""; position: absolute; inset: 0 0 30%; opacity: .55; background-image: radial-gradient(1.2px 1.2px at 12% 18%, #fff, transparent), radial-gradient(1.4px 1.4px at 28% 42%, #fff, transparent), radial-gradient(1px 1px at 41% 12%, #fff, transparent), radial-gradient(1.4px 1.4px at 57% 33%, #fff, transparent), radial-gradient(1px 1px at 69% 9%, #fff, transparent), radial-gradient(1.4px 1.4px at 83% 27%, #fff, transparent), radial-gradient(1px 1px at 93% 51%, #fff, transparent), radial-gradient(1px 1px at 7% 63%, #fff, transparent); }
+.skyline { display: block; width: 100%; } .skyline .back { fill: #1C2A5E; } .skyline .front { fill: #070C20; } .skyline .win { fill: #FFC95A; opacity: .85; }
+.star { fill: var(--saffraan); } .icon, .rocket, .bottle { display: block; }
+.vuur { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

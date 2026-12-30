@@ -1,18 +1,21 @@
 # Oudejaarsquiz
 
+- **Meespelen:** https://pascalduenk.github.io/oudejaarsquiz/
+- **Quizmaster:** https://pascalduenk.github.io/oudejaarsquiz/quizmaster.html
+
 Een quiz voor oudejaarsavond met één telefoon per team, een show op de tv en een eigen scherm voor de quizmaster. Het thema is vuurwerk: elk team is een vuurpijl, elke categorie een vuurwerksoort en de timer een brandende lont.
 
 | Scherm | Pagina | Voor wie |
 | --- | --- | --- |
-| Teamtelefoon | `index.html` | Elk team, via de QR-code |
-| Quizmaster | `quizmaster.html` | Jij, op de laptop en eventueel ook op je telefoon |
+| Teamtelefoon | [index.html](https://pascalduenk.github.io/oudejaarsquiz/) | Elk team, via de QR-code |
+| Quizmaster | [quizmaster.html](https://pascalduenk.github.io/oudejaarsquiz/quizmaster.html) | Jij, op de laptop en eventueel ook op je telefoon |
 | Tv | `tv.html` | Openen vanuit het quizmasterscherm |
 
 **De vragen, antwoorden, mp3's en foto's staan niet in deze repository.** Ze blijven in de browser van de quizmaster.
 
 ## Eén keer klaarzetten
 
-1. Open `quizmaster.html` in Chrome of Edge op de laptop en kies *Deze laptop leidt de quiz*. Kies een wachtwoord.
+1. Open [het quizmasterscherm](https://pascalduenk.github.io/oudejaarsquiz/quizmaster.html) in Chrome of Edge op de laptop en kies *Deze laptop leidt de quiz*. Kies een wachtwoord.
 2. Sleep het quizpakket (of de notitie, `.md`) op het scherm.
 3. Sleep alle mp3's tegelijk op het scherm. Ze worden op bestandsnaam bij het juiste nummer gezet.
 4. Speel elk nummer af in de editor en klik op *Fragment begint hier* op het goede moment.
@@ -20,6 +23,17 @@ Een quiz voor oudejaarsavond met één telefoon per team, een show op de tv en e
 6. Klik op *Quizpakket bewaren*. Dat is je reservekopie, met mp3's en foto's erin.
 
 Gebruik op de avond zelf dezelfde browser op dezelfde laptop. Een privévenster vergeet alles zodra je het sluit.
+
+## De quiz weer starten
+
+1. Open [het quizmasterscherm](https://pascalduenk.github.io/oudejaarsquiz/quizmaster.html) in dezelfde browser op dezelfde laptop en log in met je wachtwoord. Je vragen, mp3's, foto's en de stand staan er nog.
+2. Klik op *Tv-scherm openen*. De teams scannen de QR-code op de tv.
+3. Al eens gespeeld of getest? Kies bij *Instellingen*, onder *Opnieuw beginnen*:
+   - *Scores wissen, teams houden* als dezelfde teams opnieuw spelen;
+   - *Alles wissen, nieuwe code* voor een nieuwe avond met nieuwe teams.
+4. Klik op *Start de quiz*.
+
+Wachtwoord vergeten? Klik onder het inlogveld op *Wachtwoord vergeten* en kies een nieuw. Andere laptop of browser? Kies *Deze laptop leidt de quiz* en open daar je bewaarde quizpakket.
 
 ## Op de avond
 
@@ -29,7 +43,7 @@ Gebruik op de avond zelf dezelfde browser op dezelfde laptop. Een privévenster 
 4. Laat elk team de QR-code scannen.
 5. De grote rode knop doet steeds de volgende stap. Spatie, pijl naar rechts of een presentatieklikker werkt ook. Met `M` start en stop je de muziek.
 
-Wil je rondlopen? Open `quizmaster.html` op je telefoon, kies *Afstandsbediening* en log in met de quizcode en je wachtwoord. De laptop moet aan blijven.
+Wil je rondlopen? Open [het quizmasterscherm](https://pascalduenk.github.io/oudejaarsquiz/quizmaster.html) op je telefoon, kies *Afstandsbediening* en log in met de quizcode en je wachtwoord. De laptop moet aan blijven.
 
 ## Goed om te weten
 

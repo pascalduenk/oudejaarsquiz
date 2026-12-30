@@ -34,7 +34,12 @@ function teken(oud) {
   $('#s-titel').textContent = st.phase === 'lobby' ? '' : st.title; const q = st.question;
   $('#s-voort').textContent = st.overlay ? '' : q ? (st.r === 'R' ? st.round.title : `${st.round.title}, vraag ${st.q + 1} van ${st.round.n}`) : '';
   const k = sceneKey(), nieuw = k !== sleutel; if (nieuw) { const eerste = !sleutel; sleutel = k; timers.forEach(clearTimeout); timers = []; scene(eerste); }
-  document.body.classList.toggle('dicht', st.phase === 'dicht'); teams(nieuw, oud); if (st.phase === 'antwoord' && !nieuw) antwoordLijf();
+  document.body.classList.toggle('dicht', st.phase === 'dicht'); teams(nieuw, oud); if (st.phase === 'antwoord' && !nieuw) antwoordLijf(); ruimte();
+}
+// Met een foto erbij mag het antwoordvak doorlopen tot vlak boven de hoogste kaart van de teams.
+function ruimte() {
+  const K = !st.overlay && st.phase === 'antwoord' && st.reveal.photo ? [...rij.querySelectorAll('.kaartje')] : [], u = K.length && parseFloat(getComputedStyle(K[0]).bottom) / 4.9;
+  const b = u ? `calc(var(--u) * ${Math.min(20.6, 6 + Math.max(...K.map(k => k.offsetHeight)) / u).toFixed(2)})` : ''; if (stage.style.bottom !== b) { stage.style.bottom = b; pas(); }
 }
 const na = (ms, f) => timers.push(setTimeout(f, ms));
 const band = q => `<div class="band">${icon(q.theme)}<div><h2>${THEMES[q.theme].product}</h2><span>${esc(st.only ? st.only.map(id => st.teams.find(t => t.id === id)?.name).join(' tegen ') : q.heading)}${q.type === 'volgorde' ? ', 1 punt per goede plek' : ''}</span></div></div><div class="punten">${star(14, 0.76)}<div><b>${q.max}</b>${q.max === 1 ? 'punt' : 'punten'}</div></div>`;
@@ -64,17 +69,17 @@ function antwoordLijf() {
   else if (q.type === 'schatting') h += `<h1 style="font-size:calc(var(--u) * 4.4 * var(--f))">${esc(r.approx || '')} ${formatNl(r.value, q.unit)}</h1>${r.note ? `<p class="noot" style="font-size:calc(var(--u) * 1.7 * var(--f));margin-top:0">${esc(r.note)}</p>` : ''}${liniaal(q, r)}`;
   else h += `<h1>${esc(r.answer)}</h1>`;
   if (r.note && q.type !== 'schatting') h += `<p class="noot">${esc(r.note)}</p>`;
-  h = `<div>${h}</div>${fotoTag(r.photo)}`; const sig = sleutel + h; if (sig === lijfH && L.innerHTML) return; lijfH = sig; L.innerHTML = h; haalFoto(r.photo); pas();
+  const sig = sleutel + h + r.photo; if (sig === lijfH && L.innerHTML) return; lijfH = sig; L.innerHTML = `<div>${h}</div>${fotoTag(r.photo)}`; haalFoto(r.photo); pas();
 }
 function liniaal(q, r) {
   const P = st.teams.map(t => ({ t, v: r.results[t.id]?.value, w: r.results[t.id]?.ok.antwoord })).filter(x => Number.isFinite(x.v)); if (!P.length) return '';
   const all = [r.value, ...P.map(x => x.v)], pos = all.every(v => v > 0), log = pos && Math.max(...all) / Math.min(...all) > 12, f = v => (log ? Math.log(v) : v); let a = Math.min(...all.map(f)), b = Math.max(...all.map(f)); if (a === b) { a -= 1; b += 1; }
-  const X = v => 9 + 82 * (f(v) - a) / (b - a); P.sort((m, n) => m.v - n.v); const vol = []; P.forEach((p, i) => { p.x = X(p.v); const w = (formatNl(p.v, q.unit).length + p.t.name.length + 2) * 0.86 + 3.4; let l = 0; while (vol[l] !== undefined && vol[l] > p.x - w / 2) l++; vol[l] = p.x + w / 2; p.l = l; p.i = i; });
+  const X = v => 9 + 82 * (f(v) - a) / (b - a), br = r.photo ? 35 : 72; P.sort((m, n) => m.v - n.v); const vol = []; P.forEach((p, i) => { p.x = X(p.v); const w = ((formatNl(p.v, q.unit).length + p.t.name.length + 2) * 0.62 + 2.45) * 100 / br, m = Math.max(w / 2 - 8, Math.min(108 - w / 2, p.x)); p.s = (m - p.x) * br / 100; let l = 0; while (vol[l] !== undefined && vol[l] > m - w / 2) l++; vol[l] = m + w / 2; p.l = l; p.i = i; });
   const top = Math.max(...P.map(p => p.l)); P.sort((m, n) => n.l - m.l);
-  return `<div class="liniaal" style="--rijen:${top}">${P.map(p => `<div class="pin ${p.w ? 'wint' : ''}" style="left:${p.x}%;--l:${p.l};--i:${p.i};--k:${hexOf(p.t.color)}"><span>${esc(p.t.name)}  ${formatNl(p.v, q.unit)}</span></div>`).join('')}<div class="doel" style="left:${X(r.value)}%">${star(12, 0.6)}</div></div>`;
+  return `<div class="liniaal" style="--rijen:${top}">${P.map(p => `<div class="pin ${p.w ? 'wint' : ''}" style="left:${p.x}%;--l:${p.l};--i:${p.i};--k:${hexOf(p.t.color)}"><span style="margin-left:calc(var(--u) * ${p.s.toFixed(2)})">${esc(p.t.name)}  ${formatNl(p.v, q.unit)}</span></div>`).join('')}<div class="doel" style="left:${X(r.value)}%">${star(12, 0.6)}</div></div>`;
 }
 // Tekst verkleinen tot alles in het etiket past.
-function pas() { const L = stage.querySelector('.lijf'); if (!L) return; let f = L.querySelector('.tekst') && !L.querySelector('.opt') && !L.querySelector('.balken') ? 1.25 : 1.05; do { L.style.setProperty('--f', f); f -= 0.05; } while (f > 0.4 && (L.scrollHeight > L.clientHeight + 1 || [...L.children].some(c => c.scrollHeight > L.clientHeight || c.scrollWidth > c.clientWidth + 1))); }
+function pas() { const L = stage.querySelector('.lijf'); if (!L) return; L.classList.add('meet'); let f = L.querySelector('.tekst') && !L.querySelector('.opt') && !L.querySelector('.balken') ? 1.25 : 1.05; do { L.style.setProperty('--f', f); f -= 0.05; } while (f > 0.4 && (L.scrollHeight > L.clientHeight + 1 || [...L.children].some(c => c.scrollHeight > L.clientHeight || c.scrollWidth > c.clientWidth + 1) || [...L.querySelectorAll('h1, h3')].some(c => c.scrollWidth > c.clientWidth + 1))); L.classList.remove('meet'); }
 addEventListener('resize', pas); document.fonts?.ready.then(pas);
 
 const waarde = (q, r) => { const v = r.value; if (!hasAnswer(q, v)) return '<div>Geen antwoord</div>'; if (q.type === 'muziek') return ['titel', 'artiest'].map(k => { const t = esc(v[k]) || '–'; return `<div>${r.ok[k] ? t : `<s>${t}</s>`}</div>`; }).join(''); if (q.type === 'volgorde') return `<div class="plek">${v.map((o, i) => (r.ok['p' + (i + 1)] ? `<em>${LETTERS[o]}</em>` : `<s>${LETTERS[o]}</s>`)).join('')}</div>`; const t = q.type === 'keuze' ? `${LETTERS[v]}. ${esc(q.options[v])}` : q.type === 'schatting' ? formatNl(v, q.unit) : esc(v); return `<div>${r.points || q.type === 'schatting' ? t : `<s>${t}</s>`}</div>`; };

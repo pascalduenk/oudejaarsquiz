@@ -20,19 +20,21 @@ export class Editor {
   say(m, fout) { this.msg = `<p class="${fout ? 'warn' : 'melding'}" role="status">${esc(m)}</p>`; const b = this.root.querySelector('#e-msg'); if (b) b.innerHTML = this.msg; }
   save() { this.host.saveQuiz(); }
   async files(list, qid, slot) {
-    const los = [];
+    let waar = ''; const los = [], foto = [], veel = list.filter(isImg).length > 1;
     for (const f of list) {
       try {
         if (/\.(md|markdown|txt)$/i.test(f.name)) { const n = parseNote(await f.text()); if (!n.rounds.length) { this.say(`In ${f.name} staan geen rondes. Verwacht: kopjes als "## Ronde 1" en "### 1.1 …".`, true); continue; } this.host.quiz = mergeQuiz(this.quiz.rounds.length ? this.quiz : null, n); this.save(); this.say(`${allQuestions(n).length} vragen ingelezen uit ${f.name}.`); }
         else if (/\.(json|quizpakket)$/i.test(f.name)) await this.openPak(f);
         else if (isAudio(f)) { const q = (qid && this.q(qid)?.type === 'muziek' && this.q(qid)) || this.match(f.name); if (!q) { los.push(f.name); continue; } await this.koppelAudio(q, f); this.say(`${f.name} hoort nu bij ${q.id} ${q.title}.`); }
-        else if (isImg(f) && qid) { const m = await photoFrom(f), q = this.q(qid), k = slot === 'answerPhoto' ? 'answerPhoto' : 'photo'; if (q.media[k]) await media.del(q.media[k]); q.media[k] = m.id; this.save(); this.say(`Foto toegevoegd aan ${qid}.`); }
-        else if (isImg(f)) this.say('Sleep een foto op de vraag waar hij bij hoort.', true); else this.say(`${f.name} is geen notitie, quizpakket, mp3 of foto.`, true);
+        // Losse foto op een vak: dat vak. Anders telt het nummer vooraan de bestandsnaam: "1.4 feest.jpg" komt bij het antwoord, "1.4 vraag.jpg" bij de vraag. Zonder aanwijzing kiest hij het antwoord, zodat een foto nooit per ongeluk iets verklapt.
+        else if (isImg(f)) { const nr = this.fotoNr(f.name), id = (veel || !qid ? nr?.id : null) || (veel ? null : qid); if (!id) { los.push(f.name); continue; } const m = await photoFrom(f), q = this.q(id), k = (!veel && id === qid && slot) || (nr?.id === id ? nr.k : 'answerPhoto'); if (q.media[k]) await media.del(q.media[k]); q.media[k] = m.id; this.save(); foto.push(id); waar = k === 'photo' ? 'de vraag' : 'het antwoord'; } else this.say(`${f.name} is geen notitie, quizpakket, mp3 of foto.`, true);
       } catch (e) { this.say(`${f.name} kon niet worden gelezen (${e.message}).`, true); }
     }
-    if (los.length) this.say(`Niet herkend: ${los.join(', ')}. Kies het bestand bij de juiste muziekvraag.`, true);
+    if (foto.length) this.say(foto.length === 1 ? `Foto toegevoegd bij ${waar} van ${foto[0]}.` : `${foto.length} foto's toegevoegd, bij ${foto.sort().join(', ')}.`);
+    if (los.length) this.say(`${foto.length ? `${foto.length} foto's toegevoegd. ` : ''}Niet herkend: ${los.join(', ')}. Zet het vraagnummer voor de naam van een foto, zoals "1.4 feest.jpg", of kies het bestand bij de juiste vraag.`, true);
     this.draw();
   }
+  fotoNr(name) { const m = name.match(/^\s*(\d+\.\d+|R\d+)(?!\d)/i), id = m?.[1].toUpperCase(); return id && this.q(id) ? { id, k: /\bvraag\b/i.test(name) ? 'photo' : 'answerPhoto' } : null; }
   match(name) {
     const w = new Set(norm(name.replace(/\.[^.]+$/, '')).split(' ')), sc = allQuestions(this.quiz).filter(q => q.type === 'muziek').map(q => { const s = t => { const a = norm(t).split(' ').filter(x => x.length > 1); return a.length ? a.filter(x => w.has(x)).length / a.length : 0; }; return { q, s: s(q.title) * 2 + s(q.artist) }; }).sort((a, b) => b.s - a.s);
     return sc[0]?.s >= 0.9 && !(sc[1]?.s === sc[0].s) ? sc[0].q : null;
@@ -58,7 +60,7 @@ export class Editor {
   async click(e) {
     const b = e.target.closest('[data-e]'); if (!b) return; const a = b.dataset.e, id = b.closest('[data-q]')?.dataset.q, q = id && this.q(id); this.host.snd.unlock();
     if (a === 'dicht') { this.host.snd.stop(0.2); this.root.querySelectorAll('audio').forEach(x => x.pause()); return this.onClose(); }
-    if (a === 'md') this.pick('.md,.markdown,.txt', false, f => this.files(f)); if (a === 'pak') this.pick('.quizpakket,.json', false, f => this.files(f)); if (a === 'bewaar') this.savePak(); if (a === 'mp3s') this.pick('audio/*,.mp3,.m4a', true, f => this.files(f));
+    if (a === 'md') this.pick('.md,.markdown,.txt', false, f => this.files(f)); if (a === 'pak') this.pick('.quizpakket,.json', false, f => this.files(f)); if (a === 'bewaar') this.savePak(); if (a === 'mp3s') this.pick('audio/*,.mp3,.m4a', true, f => this.files(f)); if (a === 'fotos') this.pick('image/*', true, f => this.files(f));
     if (a === 'mp3') this.pick('audio/*,.mp3,.m4a', false, f => this.files(f, id)); if (a === 'foto') this.pick('image/*', false, f => this.files(f, id, b.dataset.slot));
     if (a === 'fotoweg') { const k = b.dataset.slot; await media.del(q.media[k]); q.media[k] = null; this.save(); this.draw(); }
     if (a === 'hier') { const p = this.root.querySelector(`[data-q="${id}"] audio`); q.media.start = Math.round(p.currentTime * 10) / 10; this.save(); this.root.querySelector(`[data-q="${id}"] [data-f=start]`).value = mmss(q.media.start); this.say(`Fragment van ${q.title} begint nu op ${mmss(q.media.start)}.`); }
@@ -84,6 +86,6 @@ export class Editor {
       ${q.type === 'keuze' ? `<label>Goede antwoord<select data-f="correct">${q.options.map((o, i) => `<option value="${i}" ${i === q.correct ? 'selected' : ''}>${LETTERS[i]}</option>`).join('')}</select></label>` : ''}${q.type === 'volgorde' ? F('Goede volgorde', 'order', q.order.map(i => LETTERS[i]).join(' ')) : ''}${q.type === 'schatting' ? F(`Antwoord ${q.unit.prefix || q.unit.suffix}`, 'value', formatNl(q.value, { dec: q.unit.dec })) : ''}
       ${q.type === 'open' ? `${F('Antwoord', 'answer', q.answer)}${TA('Ook goed (één per regel)', 'ok', q.ok)}` : ''}${q.type !== 'muziek' && q.type !== 'volgorde' ? F('Toelichting bij het antwoord', 'note', q.note) : ''}${F('Eigen tijd in seconden', 'seconds', q.seconds || '', 'inputmode="numeric" placeholder="standaard"')}
       <div class="fotos breed">${P(q, 'photo', 'Foto bij de vraag')}${P(q, 'answerPhoto', 'Foto bij het antwoord')}</div></div></details>`;
-    this.root.innerHTML = `<header class="h-top"><div class="merk"><b>Vragen, mp3's en foto's</b><span>${all.length} vragen, ${m.filter(q => q.media.audio).length} van ${m.length} mp3's</span></div><nav><button class="k accent" data-e="dicht">Klaar, terug naar de quiz</button></nav></header><div class="e-act"><button class="k" data-e="md">Notitie inlezen (.md)</button><button class="k" data-e="mp3s">Mp3's toevoegen</button><button class="k" data-e="pak">Quizpakket openen</button><button class="k" data-e="bewaar" ${all.length ? '' : 'disabled'}>Quizpakket bewaren</button><p>Je kunt bestanden ook hierheen slepen. Alles blijft op deze laptop. Tip bij Ook goed: <b>keuken + verjaardag</b> betekent dat beide woorden erin moeten staan.</p></div><div id="e-msg">${this.msg}</div>${this.quiz.rounds.map(r => `<h2>${esc(r.title)}</h2>${r.questions.map(kaart).join('')}`).join('') || '<div class="blok leeg"><h2>Nog geen vragen</h2><p>Sleep je notitie of quizpakket op dit scherm om te beginnen.</p></div>'}${this.quiz.reserve?.length ? `<h2>Reserve</h2>${this.quiz.reserve.map(kaart).join('')}` : ''}`;
+    this.root.innerHTML = `<header class="h-top"><div class="merk"><b>Vragen, mp3's en foto's</b><span>${all.length} vragen, ${m.filter(q => q.media.audio).length} van ${m.length} mp3's, ${all.filter(q => q.media.photo || q.media.answerPhoto).length} met foto</span></div><nav><button class="k accent" data-e="dicht">Klaar, terug naar de quiz</button></nav></header><div class="e-act"><button class="k" data-e="md">Notitie inlezen (.md)</button><button class="k" data-e="mp3s">Mp3's toevoegen</button><button class="k" data-e="fotos">Foto's toevoegen</button><button class="k" data-e="pak">Quizpakket openen</button><button class="k" data-e="bewaar" ${all.length ? '' : 'disabled'}>Quizpakket bewaren</button><p>Je kunt bestanden ook hierheen slepen. Alles blijft op deze laptop. Tip bij Ook goed: <b>keuken + verjaardag</b> betekent dat beide woorden erin moeten staan.</p></div><div id="e-msg">${this.msg}</div>${this.quiz.rounds.map(r => `<h2>${esc(r.title)}</h2>${r.questions.map(kaart).join('')}`).join('') || '<div class="blok leeg"><h2>Nog geen vragen</h2><p>Sleep je notitie of quizpakket op dit scherm om te beginnen.</p></div>'}${this.quiz.reserve?.length ? `<h2>Reserve</h2>${this.quiz.reserve.map(kaart).join('')}` : ''}`;
   }
 }

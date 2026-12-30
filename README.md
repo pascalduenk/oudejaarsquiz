@@ -19,7 +19,7 @@ Een quiz voor oudejaarsavond met één telefoon per team, een show op de tv en e
 2. Sleep het quizpakket (of de notitie, `.md`) op het scherm.
 3. Sleep alle mp3's tegelijk op het scherm. Ze worden op bestandsnaam bij het juiste nummer gezet.
 4. Speel elk nummer af in de editor en klik op *Fragment begint hier* op het goede moment.
-5. Sleep eventueel foto's op een vraag. Er is een vak voor een foto bij de vraag en een vak voor een foto bij het antwoord.
+5. Voeg eventueel foto's toe. Zet het vraagnummer voor de bestandsnaam en sleep ze allemaal tegelijk op het scherm: `1.4 feest.jpg` komt bij het antwoord van vraag 1.4, `1.4 vraag.jpg` bij de vraag zelf. Je kunt een foto ook los op het vak van een vraag slepen.
 6. Klik op *Quizpakket bewaren*. Dat is je reservekopie, met mp3's en foto's erin.
 
 Gebruik op de avond zelf dezelfde browser op dezelfde laptop. Een privévenster vergeet alles zodra je het sluit.

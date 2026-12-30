@@ -39,7 +39,10 @@ export class Editor {
   }
   async koppelAudio(q, f) { const m = await audioFrom(f); if (q.media.audio) { this.host.snd.drop(q.media.audio); await media.del(q.media.audio); } q.media.audio = m.id; q.media.audioName = f.name; this.save(); }
   async openPak(f) {
-    const p = JSON.parse(await f.text()); if (!p.quiz?.rounds) throw new Error('geen quizpakket');
+    const p = JSON.parse(await f.text());
+    // Een los pakketje voegt alleen reservevragen toe; al het andere blijft zoals het is.
+    if (p.reserve && !p.quiz) { if (!this.quiz.rounds.length) throw new Error('open eerst je eigen quizpakket'); const R = (this.quiz.reserve ||= []); for (const n of p.reserve) { const i = R.findIndex(x => x.id === n.id); if (i >= 0) R[i] = { ...n, media: R[i].media }; else R.push(n); } this.save(); return this.say(`Toegevoegd bij Reserve: ${p.reserve.map(q => q.text).join(' ')}`); }
+    if (!p.quiz?.rounds) throw new Error('geen quizpakket');
     for (const m of p.media || []) await media.put({ id: m.id, kind: m.kind, name: m.name, type: m.type, blob: new Blob([unb64(m.b)], { type: m.type }), small: m.s ? new Blob([unb64(m.s)], { type: m.type }) : undefined });
     // Heeft het pakket zelf geen mp3's of foto's? Dan blijven de al gekoppelde staan.
     const oud = new Map(allQuestions(this.quiz).map(q => [q.id, q])); for (const q of allQuestions(p.quiz)) { const o = oud.get(q.id)?.media; if (o) for (const k of ['audio', 'photo', 'answerPhoto']) if (!q.media[k] && o[k]) { q.media[k] = o[k]; if (k === 'audio') Object.assign(q.media, { audioName: o.audioName, start: q.media.start || o.start, duration: o.duration }); } }

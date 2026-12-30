@@ -32,12 +32,12 @@ function ontvang(d) {
 const sceneKey = () => { const p = st.phase; if (st.overlay) return 'o' + st.overlay; if (p === 'vraag' || p === 'dicht') return 'v' + st.question.id; return [p, st.r, st.q, p === 'finale' ? st.finale.step : ''].join(':'); };
 function teken(oud) {
   $('#s-titel').textContent = st.phase === 'lobby' ? '' : st.title; const q = st.question;
-  $('#s-voort').textContent = st.overlay ? '' : q ? (st.r === 'R' ? 'Reservevraag' : `${st.round.title}, vraag ${st.q + 1} van ${st.round.n}`) : '';
+  $('#s-voort').textContent = st.overlay ? '' : q ? (st.r === 'R' ? st.round.title : `${st.round.title}, vraag ${st.q + 1} van ${st.round.n}`) : '';
   const k = sceneKey(), nieuw = k !== sleutel; if (nieuw) { const eerste = !sleutel; sleutel = k; timers.forEach(clearTimeout); timers = []; scene(eerste); }
   document.body.classList.toggle('dicht', st.phase === 'dicht'); teams(nieuw, oud); if (st.phase === 'antwoord' && !nieuw) antwoordLijf();
 }
 const na = (ms, f) => timers.push(setTimeout(f, ms));
-const band = q => `<div class="band">${icon(q.theme)}<div><h2>${THEMES[q.theme].product}</h2><span>${esc(q.heading)}</span></div></div><div class="punten">${star(14, 0.76)}<div><b>${q.max}</b>${q.max === 1 ? 'punt' : 'punten'}</div></div>`;
+const band = q => `<div class="band">${icon(q.theme)}<div><h2>${THEMES[q.theme].product}</h2><span>${esc(st.only ? st.only.map(id => st.teams.find(t => t.id === id)?.name).join(' tegen ') : q.heading)}${q.type === 'volgorde' ? ', 1 punt per goede plek' : ''}</span></div></div><div class="punten">${star(14, 0.76)}<div><b>${q.max}</b>${q.max === 1 ? 'punt' : 'punten'}</div></div>`;
 function scene(eerste) {
   const p = st.phase, q = st.question; document.body.className = document.body.classList.contains('stil') ? 'stil' : ''; fw.finale(false); wil.clear();
   if (st.overlay === 'aftellen') { stage.innerHTML = '<div class="aftel" id="aftel"><h2></h2><b></b></div>'; document.body.classList.add('vol', 'aftellen'); klok.nu = false; return; }
@@ -77,14 +77,14 @@ function liniaal(q, r) {
 function pas() { const L = stage.querySelector('.lijf'); if (!L) return; let f = L.querySelector('.tekst') && !L.querySelector('.opt') && !L.querySelector('.balken') ? 1.25 : 1.05; do { L.style.setProperty('--f', f); f -= 0.05; } while (f > 0.4 && (L.scrollHeight > L.clientHeight + 1 || [...L.children].some(c => c.scrollHeight > L.clientHeight || c.scrollWidth > c.clientWidth + 1))); }
 addEventListener('resize', pas); document.fonts?.ready.then(pas);
 
-const waarde = (q, r) => { const v = r.value; if (!hasAnswer(q, v)) return '<div>Geen antwoord</div>'; if (q.type === 'muziek') return ['titel', 'artiest'].map(k => { const t = esc(v[k]) || '–'; return `<div>${r.ok[k] ? t : `<s>${t}</s>`}</div>`; }).join(''); const t = q.type === 'keuze' ? `${LETTERS[v]}. ${esc(q.options[v])}` : q.type === 'volgorde' ? v.map(i => LETTERS[i]).join(' ') : q.type === 'schatting' ? formatNl(v, q.unit) : esc(v); return `<div>${r.points || q.type === 'schatting' ? t : `<s>${t}</s>`}</div>`; };
+const waarde = (q, r) => { const v = r.value; if (!hasAnswer(q, v)) return '<div>Geen antwoord</div>'; if (q.type === 'muziek') return ['titel', 'artiest'].map(k => { const t = esc(v[k]) || '–'; return `<div>${r.ok[k] ? t : `<s>${t}</s>`}</div>`; }).join(''); if (q.type === 'volgorde') return `<div class="plek">${v.map((o, i) => (r.ok['p' + (i + 1)] ? `<em>${LETTERS[o]}</em>` : `<s>${LETTERS[o]}</s>`)).join('')}</div>`; const t = q.type === 'keuze' ? `${LETTERS[v]}. ${esc(q.options[v])}` : q.type === 'schatting' ? formatNl(v, q.unit) : esc(v); return `<div>${r.points || q.type === 'schatting' ? t : `<s>${t}</s>`}</div>`; };
 function teams(nieuw) {
   const p = st.phase, T = st.teams, sig = T.map(t => t.id).join();
   if (rij.dataset.sig !== sig) { const had = new Set([...rij.children].map(e => e.dataset.id)); rij.innerHTML = T.map((t, i) => `<div class="tm ${had.has(t.id) ? '' : 'nieuw'}" data-id="${esc(t.id)}" style="--i:${i}"><div class="rook"></div><div class="rk"></div>${bottle}<div class="bin">Binnen</div><div class="sc"></div><div class="kh"></div><div class="nm"></div></div>`).join(''); if (rij.dataset.sig !== undefined) T.filter(t => !had.has(t.id)).forEach(t => fw.launch({ fromX: kolom(t.id), x: kolom(t.id), y: 0.25, from: 0.8, color: hexOf(t.color), effect: t.effect, size: 0.9 })); rij.dataset.sig = sig; rij.classList.toggle('veel', T.length > 6); }
   const stand = !st.overlay && (p === 'stand' || p === 'finale'), max = Math.max(6, ...T.map(t => t.score || 0), ...(st.finale?.shown.filter(Boolean).map(g => g.score) || []));
   T.forEach((t, i) => {
     const e = rij.children[i], k = hexOf(t.color), z = (s, h) => { const x = e.querySelector(s); if (x.dataset.h !== h) { x.innerHTML = h; x.dataset.h = h; } }; e.style.setProperty('--k', k); z('.rk', rocket(k)); z('.nm', `<span>${esc(t.name)}</span>`);
-    e.classList.toggle('weg', !t.on && p === 'lobby'); e.classList.toggle('in', !st.overlay && ['vraag', 'dicht'].includes(p) && st.in.includes(t.id));
+    e.classList.toggle('weg', !t.on && p === 'lobby'); e.classList.toggle('kijkt', !st.overlay && !!st.only && !st.only.includes(t.id)); e.classList.toggle('in', !st.overlay && ['vraag', 'dicht'].includes(p) && st.in.includes(t.id));
     const r = !st.overlay && p === 'antwoord' ? st.reveal.results[t.id] : null; e.classList.toggle('sis', !!r && !r.points); if (nieuw && !r) { e.classList.add('klaar'); na(60, () => e.classList.remove('klaar')); if (p === 'finale') e.classList.remove('klaar'); } if (!r?.points && p !== 'finale') e.classList.remove('los'); else if (r?.points && !e.classList.contains('los')) na(nieuw ? 500 + i * 170 : 0, () => e.classList.add('los')); if (p === 'finale' && nieuw) e.classList.remove('los');
     z('.kh', r ? `<div class="kaartje ${r.points ? '' : 'nul'}"><b>${r.points ? '+' + r.points : 0}</b>${waarde(st.question, r)}</div>` : '');
     let y = 0, sc = '', vlieg = false; if (stand) {

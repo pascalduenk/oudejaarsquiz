@@ -105,7 +105,7 @@ export function formatNl(v, unit = {}) {
   return [unit.prefix, n, unit.suffix].filter(Boolean).join(' ');
 }
 
-export const fieldsOf = q => (q.type === 'muziek' ? ['titel', 'artiest'] : ['antwoord']);
+export const fieldsOf = q => (q.type === 'muziek' ? ['titel', 'artiest'] : q.type === 'volgorde' ? q.options.map((_, i) => 'p' + (i + 1)) : ['antwoord']);
 export const maxPoints = q => fieldsOf(q).length;
 
 export function hasAnswer(q, v) {
@@ -131,7 +131,7 @@ export function gradeQuestion(q, answers = {}, marks = {}, teamIds = []) {
       f.titel = gaf ? matchText(v.titel, [q.title, ...(q.okTitle || [])]) : leeg;
       f.artiest = gaf ? matchArtist(v.artiest, q) : leeg;
     } else if (q.type === 'keuze') f.antwoord = { ok: gaf && v === q.correct, sure: true };
-    else if (q.type === 'volgorde') f.antwoord = { ok: gaf && v.every((x, i) => x === q.order[i]), sure: true };
+    else if (q.type === 'volgorde') fieldsOf(q).forEach((k, i) => { f[k] = { ok: gaf && v[i] === q.order[i], sure: true }; }); // elke goede plek is een punt
     else if (q.type === 'schatting') f.antwoord = { ok: gaf && Math.abs(Math.abs(v - q.value) - bestDiff) < 1e-9, sure: true };
     else f.antwoord = gaf ? matchText(v, [q.answer, ...(q.ok || [])]) : leeg;
     let points = 0;

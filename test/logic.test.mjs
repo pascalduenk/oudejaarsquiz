@@ -88,8 +88,8 @@ test('hele quiz via de grote knop, zonder lekken', () => {
     hostView(S, Q, now); gezien.push(S.phase + S.r + S.q); assert.ok(primary(S, Q).label);
     apply(S, Q, { t: 'next', at: stepKey(S) }, now); now += 1000;
   }
-  assert.equal(S.phase, 'finale'); assert.equal(scores(S, Q).a.total, 6); assert.equal(ranking(S, Q)[0].ids[0], 'a'); assert.ok(gezien.includes('stand02')); assert.ok(!gezien.some(x => x.startsWith('stand1')));
-  const v = publicView(S, Q, now); assert.equal(v.finale.shown[0].score, 6); assert.equal(v.teams[0].score, null);
+  assert.equal(S.phase, 'finale'); assert.equal(scores(S, Q).a.total, 9); assert.equal(ranking(S, Q)[0].ids[0], 'a'); assert.ok(gezien.includes('stand02')); assert.ok(!gezien.some(x => x.startsWith('stand1')));
+  const v = publicView(S, Q, now); assert.equal(v.finale.shown[0].score, 9); assert.equal(v.teams[0].score, null);
 });
 test('dubbele druk op volgende telt één keer', () => { const Q = quiz(), S = speel(), k = stepKey(S); apply(S, Q, { t: 'next', at: k }, 1); apply(S, Q, { t: 'next', at: k }, 2); assert.equal(S.phase, 'ronde'); });
 test('timer sluit, laat antwoord telt alleen binnen de marge', () => {
@@ -108,3 +108,16 @@ test('reservevraag keert terug, joker verdubbelt, team weg', () => {
   apply(S, Q, { t: 'kick', id: 'c' }, 0); assert.equal(S.order.length, 2); publicView(S, Q, 0);
 });
 test('kleuren en namen blijven uniek', () => { const S = speel(); assert.equal(new Set(S.order.map(i => S.teams[i].color)).size, 3); apply(S, quiz(), { t: 'join', id: 'z', name: 'alfa', color: 'geel' }, 0); assert.equal(S.teams.z.name, 'alfa 2'); assert.match(newCode(), /^[A-Z2-9]{6}$/); });
+test('volgorde: een punt per goede plek', () => {
+  const q = quiz().rounds[1].questions[0], g = gradeQuestion(q, { a: { value: [2, 0, 3, 1] }, b: { value: [2, 3, 0, 1] }, c: { value: [1, 3, 0, 2] }, d: { value: [2, 0] } }, { c: { p4: true } }, ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(['a', 'b', 'c', 'd', 'e'].map(i => g[i].points), [4, 2, 1, 0, 0]);
+});
+test('gelijke stand: alleen de koplopers spelen de beslissingsvraag, schatting eerst', () => {
+  const Q = parseNote(`# T\n## Ronde 1\n### 1.1 Iets\n- **Vraag:** v\n- **Antwoord:** goed\n## Reservevragen\n- Open vraag? **Antwoord:** ja\n\n### Beslissingsvraag (schatten)\n- **Vraag:** Hoeveel?\n- **Antwoord:** 500 (uitleg)\n- **Bron:** x`), S = speel(), doe = (id, qid, value) => apply(S, Q, { t: 'answer', id, qid, value, n: 1, dev: id }, 1), next = () => apply(S, Q, { t: 'next' }, 1);
+  assert.deepEqual(Q.reserve.map(q => [q.id, q.type]), [['R1', 'open'], ['R2', 'schatting']]);
+  next(); next(); doe('a', '1.1', 'goed'); doe('b', '1.1', 'goed'); doe('c', '1.1', 'mis'); next(); next(); next(); assert.equal(S.phase, 'finale');
+  const tie = hostView(S, Q, 1).tie; assert.deepEqual([[...tie.ids].sort(), tie.q], [['a', 'b'], 1]);
+  apply(S, Q, { t: 'goto', r: 'R', q: tie.q }, 1); doe('a', 'R2', 400); doe('b', 'R2', 900); doe('c', 'R2', 500); assert.ok(!S.answers.R2.c); assert.deepEqual([...publicView(S, Q, 1).only].sort(), ['a', 'b']);
+  next(); next(); const r = publicView(S, Q, 1).reveal.results; assert.equal(r.a.points, 1); assert.equal(r.b.points, 0); assert.ok(!r.c);
+  next(); assert.equal(S.phase, 'finale'); assert.equal(hostView(S, Q, 1).tie, null); assert.deepEqual(ranking(S, Q).map(g => g.ids), [['a'], ['b'], ['c']]);
+});

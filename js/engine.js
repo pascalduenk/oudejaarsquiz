@@ -19,7 +19,7 @@ export function newCode(rnd = n => crypto.getRandomValues(new Uint8Array(n))) {
 export function newGame(code) {
   return {
     v: 1, code, teams: {}, order: [], phase: 'lobby', r: 0, q: 0, step: 0, hist: [], back: null, overlay: null,
-    timer: null, closedAt: 0, answers: {}, marks: {}, done: {}, seenCmds: [],
+    timer: null, closedAt: 0, answers: {}, marks: {}, done: {}, duel: {}, seenCmds: [],
     settings: { seconds: { ...DEFAULT_SECONDS }, joker: false, hideLast: true, sfx: true, sfxVol: 0.7, musicVol: 0.9 },
   };
 }
@@ -27,6 +27,9 @@ export function newGame(code) {
 export function questionAt(quiz, r, q) { return r === 'R' ? quiz.reserve?.[q] : quiz.rounds[r]?.questions[q]; }
 export const current = (S, quiz) => (['vraag', 'dicht', 'antwoord'].includes(S.phase) ? questionAt(quiz, S.r, S.q) : null);
 export const stepKey = S => [S.phase, S.r, S.q, S.step, S.timer?.used ? 1 : 0].join(':');
+// Bij een beslissingsvraag doen alleen de teams mee die gelijk op plek 1 staan.
+export const duelOf = (S, q) => { const d = (S.duel?.[q?.id] || []).filter(id => S.teams[id]); return d.length > 1 ? d : null; };
+const spelers = (S, q) => duelOf(S, q) || S.order;
 const isLast = (S, quiz) => S.r === quiz.rounds.length - 1;
 
 export function timeLeft(S, now) {
@@ -39,8 +42,8 @@ function pointsPer(S, quiz) {
   for (const id of S.order) per[id] = [];
   const doe = (q, r) => {
     if (!q || !S.done[q.id]) return;
-    const g = gradeQuestion(q, S.answers[q.id], S.marks[q.id], S.order);
-    for (const id of S.order) per[id].push({ r, qid: q.id, points: g[id].points * (S.settings.joker && S.teams[id].joker === r && r !== 'R' ? 2 : 1) });
+    const wie = spelers(S, q), g = gradeQuestion(q, S.answers[q.id], S.marks[q.id], wie);
+    for (const id of wie) per[id].push({ r, qid: q.id, points: g[id].points * (S.settings.joker && S.teams[id].joker === r && r !== 'R' ? 2 : 1) });
   };
   quiz.rounds.forEach((rd, r) => rd.questions.forEach(q => doe(q, r)));
   (quiz.reserve || []).forEach(q => doe(q, 'R'));
@@ -77,7 +80,14 @@ function close(S, now) { S.phase = 'dicht'; S.closedAt = now; if (S.timer) { S.t
 
 export function allIn(S, quiz) {
   const q = current(S, quiz);
-  return !!q && S.order.length > 0 && S.order.every(id => hasAnswer(q, S.answers[q.id]?.[id]?.value));
+  return !!q && S.order.length > 0 && spelers(S, q).every(id => hasAnswer(q, S.answers[q.id]?.[id]?.value));
+}
+
+// Gelijke stand op plek 1? Dan is q de reservevraag die het kan beslissen, liefst een schatting (-1: niets meer over).
+export function tieOf(S, quiz) {
+  const ids = ranking(S, quiz)[0]?.ids || []; if (ids.length < 2) return null;
+  const R = quiz.reserve || [], vrij = f => R.findIndex(q => !S.done[q.id] && f(q)), s = vrij(q => q.type === 'schatting');
+  return { ids, q: s >= 0 ? s : vrij(() => true) };
 }
 
 // Wat doet de grote knop nu?
@@ -91,14 +101,14 @@ export function primary(S, quiz) {
       return { label: 'Sluit antwoorden', hint: allIn(S, quiz) ? 'Alle teams zijn binnen' : '' };
     case 'dicht': return { label: 'Toon het antwoord' };
     case 'antwoord':
-      if (S.r === 'R') return { label: 'Terug naar de quiz' };
+      if (S.r === 'R') return { label: S.back?.phase === 'finale' ? 'Terug naar de finale' : 'Terug naar de quiz' };
       if (S.q + 1 < quiz.rounds[S.r].questions.length) return { label: `Naar vraag ${questionAt(quiz, S.r, S.q + 1).id}` };
       return { label: isLast(S, quiz) ? 'Naar de finale' : 'Toon de tussenstand' };
     case 'stand': return { label: `Naar ronde ${S.r + 2}`, hint: `${nl - S.r - 1} te gaan` };
     case 'finale': {
-      const g = ranking(S, quiz), over = g.length - S.step;
-      if (over > 1) return { label: `Onthul plek ${g[over - 1].place}` };
-      if (over === 1) return { label: 'Onthul de winnaar' };
+      const g = ranking(S, quiz), over = g.length - S.step, tie = tieOf(S, quiz), hint = tie?.q >= 0 ? 'Gelijke stand op plek 1, zie hieronder' : '';
+      if (over > 1) return { label: `Onthul plek ${g[over - 1].place}`, hint };
+      if (over === 1) return { label: g[0].ids.length > 1 ? 'Onthul de gedeelde winnaars' : 'Onthul de winnaar', hint };
       return { label: 'Toon de aftelklok', hint: 'Op naar middernacht' };
     }
   }
@@ -161,7 +171,7 @@ export function apply(S, quiz, c, now) {
       break;
     }
     case 'answer': {
-      if (!q || c.qid !== q.id || !S.teams[c.id]) break;
+      if (!q || c.qid !== q.id || !S.teams[c.id] || !spelers(S, q).includes(c.id)) break;
       const open = S.phase === 'vraag' || (S.phase === 'dicht' && now - S.closedAt < GRACE);
       if (!open) break;
       const was = S.answers[q.id]?.[c.id];
@@ -183,6 +193,7 @@ export function apply(S, quiz, c, now) {
       const g = questionAt(quiz, c.r, c.q);
       if (!g) break;
       if (c.r === 'R' && S.r !== 'R') S.back = snap(S);
+      if (c.r === 'R' && !S.done[g.id]) { const b = S.back || {}, tie = b.phase === 'finale' || (b.phase === 'antwoord' && b.r === quiz.rounds.length - 1 && b.q === quiz.rounds.at(-1).questions.length - 1) ? tieOf(S, quiz) : null; S.duel ||= {}; if (tie) S.duel[g.id] = tie.ids; else delete S.duel[g.id]; }
       push(S);
       if (S.done[g.id]) { S.r = c.r; S.q = c.q; S.phase = 'antwoord'; S.timer = null; } else toQuestion(S, quiz, c.r, c.q);
       ev.push({ e: 'phase', from: null, to: S.phase });
@@ -232,20 +243,21 @@ export function publicView(S, quiz, now, online = {}) {
     }),
   };
   if (S.phase === 'ronde' || S.phase === 'stand' || q) {
-    const rd = S.r === 'R' ? { title: 'Reservevraag', questions: [q] } : quiz.rounds[S.r];
+    const rd = S.r === 'R' ? { title: duelOf(S, q) ? 'Beslissingsvraag' : 'Reservevraag', questions: [q] } : quiz.rounds[S.r];
     v.round = { title: rd.title, n: rd.questions.length, themes: rd.questions.map(x => x.theme) };
   }
   if (q) {
     v.question = { id: q.id, theme: q.theme, heading: q.heading || THEMES[q.theme].label, type: q.type, text: q.text, options: q.options, unit: q.unit, max: maxPoints(q), photo: q.media.photo || null, audio: !!q.media.audio };
     v.timer = S.timer ? { total: S.timer.total, left: timeLeft(S, now), run: !!S.timer.endsAt, used: S.timer.used } : null;
-    v.in = S.order.filter(id => hasAnswer(q, S.answers[q.id]?.[id]?.value));
+    v.only = duelOf(S, q);
+    v.in = spelers(S, q).filter(id => hasAnswer(q, S.answers[q.id]?.[id]?.value));
     v.ack = Object.fromEntries(S.order.map(id => { const a = S.answers[q.id]?.[id]; return [id, a ? [a.dev, a.n] : null]; }));
   }
   if (S.phase === 'antwoord') {
-    const g = gradeQuestion(q, S.answers[q.id], S.marks[q.id], S.order);
+    const wie = spelers(S, q), g = gradeQuestion(q, S.answers[q.id], S.marks[q.id], wie);
     v.reveal = {
       photo: q.media.answerPhoto || null, note: q.note || '', answer: q.answer, title: q.title, artist: q.artist, correct: q.correct, order: q.order, orderNotes: q.orderNotes, value: q.value, approx: q.approx,
-      results: Object.fromEntries(S.order.map(id => [id, { value: g[id].value, points: g[id].points * (S.settings.joker && S.teams[id].joker === S.r && S.r !== 'R' ? 2 : 1), ok: Object.fromEntries(Object.entries(g[id].fields).map(([k, f]) => [k, f.ok])) }])),
+      results: Object.fromEntries(wie.map(id => [id, { value: g[id].value, points: g[id].points * (S.settings.joker && S.teams[id].joker === S.r && S.r !== 'R' ? 2 : 1), ok: Object.fromEntries(Object.entries(g[id].fields).map(([k, f]) => [k, f.ok])) }])),
     };
   }
   if (S.phase === 'finale') {
@@ -260,6 +272,6 @@ export function hostView(S, quiz, now, online = {}) {
   return {
     pub: publicView(S, quiz, now, online), quiz, key: stepKey(S), primary: primary(S, quiz), done: S.done, settings: S.settings, canPrev: S.hist.length > 0,
     scores: Object.fromEntries(Object.entries(scores(S, quiz)).map(([k, s]) => [k, s.total])), adjust: Object.fromEntries(S.order.map(id => [id, S.teams[id].adjust || 0])),
-    grade: q ? gradeQuestion(q, S.answers[q.id], S.marks[q.id], S.order) : null, tie: ranking(S, quiz)[0]?.ids.length > 1, acks: S.seenCmds.slice(-30),
+    grade: q ? gradeQuestion(q, S.answers[q.id], S.marks[q.id], spelers(S, q)) : null, tie: tieOf(S, quiz), acks: S.seenCmds.slice(-30),
   };
 }

@@ -38,7 +38,9 @@ Wil je rondlopen? Open `quizmaster.html` op je telefoon, kies *Afstandsbediening
 - Telefoon leeg? Scan de code op een andere telefoon en kies *Ga verder als bestaand team*.
 - Laptop herladen? De stand, de teams en de timer blijven bewaard.
 - De stand is geheim tijdens de laatste ronde. Dat kun je uitzetten bij *Instellingen*. Daar staan ook de tijden, de joker en opnieuw beginnen.
-- Bij een gelijke stand kun je vanuit de finale de reservevraag spelen.
+- Bij een volgordevraag is elke goede plek 1 punt.
+- Staan er in de finale teams gelijk op plek 1? Dan verschijnt de knop *Speel de beslissingsvraag*. Alleen die teams doen mee, de rest kijkt. Een schattingsvraag gaat voor, daarna komen de andere reservevragen.
+- Een los vraagpakketje sleep je op het scherm *Vragen, mp3's en foto's*. Het voegt alleen die reservevraag toe; je mp3's, foto's en aanpassingen blijven staan.
 
 ## Techniek
 
@@ -49,5 +51,6 @@ npm start                       lokaal draaien op http://localhost:8026
 npm test                        spellogica testen
 node test/repetitie.mjs …       hele rondes naspelen in een tijdelijke Chrome
 node test/storing.mjs …         herladen, verbroken verbinding, telefoon wisselen
+node test/beslissing.mjs …      volgordevraag en gelijke stand uitspelen
 node test/lek.mjs PAKKET        controleren dat er geen antwoorden in de repository staan
 ```

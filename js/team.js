@@ -66,12 +66,14 @@ const band = q => `<div class="band">${icon(q.theme)}<div><b>${esc(q.heading)}</
 const fotoTag = id => (id ? `<img class="foto" data-foto="${id}" alt="Foto bij de vraag" ${foto.has(id) ? `src="${foto.get(id)}"` : 'hidden'}>` : '');
 const zetFoto = () => document.querySelectorAll('[data-foto]').forEach(i => { const u = foto.get(i.dataset.foto); if (u && !i.src) { i.src = u; i.hidden = false; } });
 
+const kijkt = () => !!st.only && !st.only.includes(me.id);
+const duel = () => st.only.map(id => st.teams.find(t => t.id === id)?.name).filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' en $1');
 function sleutel() {
   if (code().length !== 6) return 'code';
   if (!st) return 'zoeken';
   if (!mijn()) return 'join' + (st.teams.length ? 'x' : '');
   if (st.overlay === 'aftellen') return 'aftel';
-  const p = st.phase; if (p === 'vraag' || p === 'dicht') return 'q' + st.question.id;
+  const p = st.phase; if (p === 'vraag' || p === 'dicht') return (kijkt() ? 'mee' : 'q') + st.question.id;
   return [p, st.r, st.q, p === 'finale' ? st.finale.step : ''].join(':');
 }
 function teken() {
@@ -88,6 +90,7 @@ function bouw(s, eerste) {
     $('#ander').onclick = () => { me.code = ''; bewaar(); location.hash = ''; };
     setTimeout(() => { const z = $('#zoekt'); if (z) z.textContent = `Nog geen quiz gevonden met code ${code()}. Klopt de code, en staat het quizmasterscherm open? Ik blijf zoeken.`; }, 8000);
   } else if (s.startsWith('join')) { tekenJoin(); } else if (s[0] === 'q') tekenVraag();
+  else if (s.startsWith('mee')) app.innerHTML = `${kop()}<div class="kaart"><div class="wacht">${icon('record')}<h2>Beslissingsvraag</h2><p>${esc(duel())} staan gelijk op plek 1. Zij spelen nu om de winst. Kijk mee op het grote scherm.</p></div></div>`;
   else if (s === 'aftel') app.innerHTML = `<div class="aftel"><h2 id="afk">Nog even…</h2><b id="af"></b></div>`;
   else {
     const t = mijn(), p = st.phase, k = hexOf(t.color);
@@ -125,7 +128,7 @@ function tekenVraag() {
   const q = st.question; app.dataset.theme = q.theme; if (draft.qid !== q.id) draft = { qid: q.id, v: null, dirty: false, sent: 0 };
   let inv = ''; const v = draft.v;
   if (q.type === 'muziek') inv = `<label for="a1" style="margin-top:16px">Titel</label><input id="a1" type="text" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" value="${esc(v?.titel)}"><label for="a2">Artiest</label><input id="a2" type="text" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(v?.artiest)}">`;
-  else if (q.type === 'keuze' || q.type === 'volgorde') inv = `${q.type === 'volgorde' ? '<p class="uitleg" style="margin-top:12px">Tik ze aan in de goede volgorde. Nog een keer tikken haalt weg.</p>' : ''}<div class="opties">${q.options.map((o, i) => `<button type="button" class="optie" data-i="${i}"><span class="l"></span>${esc(o)}</button>`).join('')}</div>`;
+  else if (q.type === 'keuze' || q.type === 'volgorde') inv = `${q.type === 'volgorde' ? '<p class="uitleg" style="margin-top:12px">Tik ze aan in de goede volgorde. Nog een keer tikken haalt weg. Elke goede plek is 1 punt.</p>' : ''}<div class="opties">${q.options.map((o, i) => `<button type="button" class="optie" data-i="${i}"><span class="l"></span>${esc(o)}</button>`).join('')}</div>`;
   else if (q.type === 'schatting') inv = `<label for="a1" style="margin-top:16px">Jullie schatting</label><div class="getal">${q.unit.prefix ? `<span>${esc(q.unit.prefix)}</span>` : ''}<input id="a1" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="send">${q.unit.suffix ? `<span>${esc(q.unit.suffix)}</span>` : ''}</div>${q.unit.dec ? '' : '<div class="maal"><button type="button" data-m="1e3">duizend</button><button type="button" data-m="1e6">miljoen</button></div>'}<p class="lees" id="lees" aria-live="polite"></p>`;
   else inv = `<label for="a1" style="margin-top:16px">Jullie antwoord</label><input id="a1" type="text" maxlength="200" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" value="${esc(v)}">`;
   app.innerHTML = `${kop()}<div class="lont" id="lont" hidden><i></i><span></span></div><form class="kaart">${band(q)}<div class="in">${fotoTag(q.photo)}<p class="vraag">${esc(q.text)}</p>${inv}<button class="groot" id="go">Antwoord insturen</button><p class="status" id="stat" role="status"></p></div></form>`;
@@ -173,7 +176,7 @@ function bij() {
     stat.className = 'status' + (ok ? ' ok' : ''); stat.textContent = !open ? (eerder || draft.sent ? 'Gesloten. Jullie antwoord is binnen.' : 'Gesloten. Er is geen antwoord ingestuurd.') : ok ? 'Ingestuurd. Aanpassen kan nog tot de tijd om is.' : draft.sent && !draft.dirty ? 'Versturen…' : draft.sent ? 'Let op: deze wijziging is nog niet ingestuurd.' : eerder ? 'Er is al een antwoord van jullie binnen. Insturen vervangt het.' : '';
   }
   if (st.phase === 'antwoord' && $('#res')) {
-    const q = st.question, r = st.reveal.results[me.id]; if (r) { const h = `<div class="knal ${r.points ? '' : 'nul'}">${star(14, 0.74)}<b>+${r.points}</b></div><h2>${r.value === null && !r.points ? 'Geen antwoord' : r.points === 0 ? 'Helaas' : r.points < q.max ? 'Half raak' : q.type === 'schatting' ? 'Dichtst bij!' : 'Raak!'}</h2>${q.type === 'muziek' ? `<div class="deel"><span class="${r.ok.titel ? 'g' : 'f'}">Titel</span><span class="${r.ok.artiest ? 'g' : 'f'}">Artiest</span></div>` : ''}`; if ($('#res').dataset.h !== h) { $('#res').innerHTML = h; $('#res').dataset.h = h; } }
+    const q = st.question, r = st.reveal.results[me.id]; if (r) { const h = `<div class="knal ${r.points ? '' : 'nul'}">${star(14, 0.74)}<b>+${r.points}</b></div><h2>${r.value === null && !r.points ? 'Geen antwoord' : r.points === 0 ? 'Helaas' : r.points < q.max ? (q.type === 'volgorde' ? `${r.points} van de ${q.max} goed` : 'Half raak') : q.type === 'schatting' ? 'Dichtst bij!' : 'Raak!'}</h2>${q.type === 'muziek' ? `<div class="deel"><span class="${r.ok.titel ? 'g' : 'f'}">Titel</span><span class="${r.ok.artiest ? 'g' : 'f'}">Artiest</span></div>` : q.type === 'volgorde' && r.value ? `<div class="deel">${r.value.map((o, i) => `<span class="${r.ok['p' + (i + 1)] ? 'g' : 'f'}">${i + 1}. ${LETTERS[o]}</span>`).join('')}</div>` : ''}`; if ($('#res').dataset.h !== h) { $('#res').innerHTML = h; $('#res').dataset.h = h; } } else if (kijkt()) $('#res').innerHTML = '<h2>Beslissingsvraag</h2>';
   }
   if (st.phase === 'stand' && $('#lijst')) $('#lijst').innerHTML = lijst([...st.teams].sort((a, b) => a.place - b.place).map(t => ({ t, place: t.place, score: t.score })));
   if (st.phase === 'finale' && $('#lijst')) $('#lijst').innerHTML = lijst(st.finale.shown.filter(Boolean).flatMap(g => g.ids.map(id => ({ t: st.teams.find(x => x.id === id), place: g.place, score: g.score }))));
